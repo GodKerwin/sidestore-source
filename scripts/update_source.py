@@ -113,28 +113,40 @@ def fetch_guoduo():
     }
 
 
-def fetch_hghubx():
-    rel = gh_release("zxsos", "HGhubX")
-    asset = ipa_asset(rel, "_ios.ipa")
+def fetch_swipt():
+    # Swipt has no stable release yet, only a nightly prerelease.
+    # Its own altstore.json (published with every nightly) is the
+    # authoritative source for version / build / date / size / sha256.
+    data = http_json(
+        "https://github.com/swipt-automation/swipt/releases/download/nightly/altstore.json")
+    app = data["apps"][0]
+    v = app["versions"][0]
+    return {
+        "version": v["version"],
+        "buildVersion": str(v.get("buildVersion")) if v.get("buildVersion") else None,
+        "date": norm_date(v["date"]),
+        "downloadURL": f"{GHFAST}/swipt-automation/swipt/releases/download/nightly/Swipt.ipa",
+        "size": int(v["size"]),
+        "sha256": v.get("sha256"),
+        "minOSVersion": v.get("minOSVersion"),
+        "versionDescription": f"Swipt {v['version']} (Build {v.get('buildVersion')}) Nightly",
+    }
+
+
+def fetch_feather():
+    rel = gh_release("claration", "feather")
+    asset = ipa_asset(rel, "Feather.ipa")
     if not asset:
-        raise ValueError("no iOS IPA asset in HGhubX latest release")
-    sha = None
-    sums = ipa_asset(rel, "SHA256SUMS.txt")
-    if sums:
-        text = http_text(sums["browser_download_url"])
-        for line in text.splitlines():
-            parts = line.split()
-            if len(parts) == 2 and parts[1] == asset["name"]:
-                sha = parts[0]
+        raise ValueError("no Feather.ipa asset in Feather latest release")
     return {
         "version": rel["tag_name"].lstrip("v"),
-        "buildVersion": rel["tag_name"].lstrip("v"),
+        "buildVersion": None,
         "date": norm_date(rel["published_at"]),
-        "downloadURL": f"{GHFAST}/zxsos/HGhubX/releases/download/{rel['tag_name']}/{asset['name']}",
+        "downloadURL": f"{GHFAST}/claration/feather/releases/download/{rel['tag_name']}/{asset['name']}",
         "size": int(asset["size"]),
-        "sha256": sha,
-        "minOSVersion": "15.0",
-        "versionDescription": f"HGhubX v{rel['tag_name'].lstrip('v')}",
+        "sha256": None,
+        "minOSVersion": "16.0",
+        "versionDescription": f"Feather v{rel['tag_name'].lstrip('v')}",
     }
 
 
@@ -207,8 +219,9 @@ FETCHERS = {
     "Camlo": fetch_camlo,
     "Erosion-CN": fetch_erosion,
     "GuoDuo": fetch_guoduo,
-    "HGhubX": fetch_hghubx,
     "RubyReel": fetch_rubyreel,
+    "Swipt": fetch_swipt,
+    "Feather": fetch_feather,
 }
 
 
